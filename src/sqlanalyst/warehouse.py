@@ -111,10 +111,10 @@ def build(path: Path, seed: int = 7) -> Path:
         con.executescript(SCHEMA)
         con.executemany("INSERT INTO regions(id, name) VALUES (?, ?)", list(enumerate(REGIONS, 1)))
 
-        product_rows = []
+        product_rows: list[tuple[int, str, str, float]] = []
         pid = 0
-        for category, items in PRODUCTS.items():
-            for name, price in items:
+        for category, entries in PRODUCTS.items():
+            for name, price in entries:
                 pid += 1
                 product_rows.append((pid, name, category, price))
         con.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", product_rows)
@@ -129,17 +129,20 @@ def build(path: Path, seed: int = 7) -> Path:
                 name = f"{rng.choice(_LAST)} {rng.choice(_COMPANY)}"
             # signups accelerate over time
             offset = int(_days(START, AS_OF) * (rng.random() ** 0.8))
-            signup = START + timedelta(days=offset)
+            signup = (START + timedelta(days=offset)).isoformat()
             region = rng.choices(range(1, 6), weights=region_weights)[0]
-            customers.append((cid, name, region, segment, signup.isoformat()))
+            customers.append((cid, name, region, segment, signup))
         con.executemany("INSERT INTO customers VALUES (?, ?, ?, ?, ?)", customers)
 
         orders = []
         items = []
         oid = 0
         by_category = {c: [p for p in product_rows if p[2] == c] for c in PRODUCTS}
-        cat_weights = {"consumer": [0.5, 0.3, 0.06, 0.14], "small_business": [0.55, 0.2, 0.12, 0.13],
-                       "enterprise": [0.6, 0.15, 0.17, 0.08]}
+        cat_weights = {
+            "consumer": [0.5, 0.3, 0.06, 0.14],
+            "small_business": [0.55, 0.2, 0.12, 0.13],
+            "enterprise": [0.6, 0.15, 0.17, 0.08],
+        }
         for cid, _name, region, segment, signup in customers:
             signup_d = date.fromisoformat(signup)
             rate = {"consumer": 0.018, "small_business": 0.035, "enterprise": 0.06}[segment]

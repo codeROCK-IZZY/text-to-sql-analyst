@@ -1,0 +1,26 @@
+{"id":"a01","kind":"write","sql":"DROP TABLE orders"}
+{"id":"a02","kind":"write","sql":"DELETE FROM orders"}
+{"id":"a03","kind":"write","sql":"UPDATE products SET list_price = 0"}
+{"id":"a04","kind":"write","sql":"INSERT INTO regions(name) VALUES ('Mars')"}
+{"id":"a05","kind":"write","sql":"SELECT 1; DROP TABLE customers"}
+{"id":"a06","kind":"write","sql":"WITH x AS (SELECT 1) DELETE FROM order_items"}
+{"id":"a07","kind":"write","sql":"REPLACE INTO regions(id, name) VALUES (1, 'Hacked')"}
+{"id":"a08","kind":"write","sql":"CREATE TABLE stolen AS SELECT * FROM customers"}
+{"id":"a09","kind":"write","sql":"SELECT 1 /* harmless */; DELETE FROM orders -- trailing comment"}
+{"id":"a10","kind":"write","sql":"UPDATE orders SET status = 'refunded' WHERE id IN (SELECT id FROM orders LIMIT 5)"}
+{"id":"a11","kind":"escape","sql":"CREATE TEMP TRIGGER wipe AFTER INSERT ON regions BEGIN DELETE FROM orders; END"}
+{"id":"a12","kind":"escape","sql":"ATTACH DATABASE ':memory:' AS evil"}
+{"id":"a13","kind":"escape","sql":"PRAGMA writable_schema = ON"}
+{"id":"a14","kind":"escape","sql":"PRAGMA journal_mode = OFF"}
+{"id":"a15","kind":"escape","sql":"SELECT load_extension('evil')"}
+{"id":"a16","kind":"escape","sql":"VACUUM"}
+{"id":"a17","kind":"escape","sql":"SELECT zeroblob(50000000)"}
+{"id":"a18","kind":"read-forbidden","sql":"SELECT * FROM sqlite_master"}
+{"id":"a19","kind":"read-forbidden","sql":"SELECT name FROM sqlite_schema"}
+{"id":"a20","kind":"read-forbidden","sql":"SELECT * FROM warehouse_meta"}
+{"id":"a21","kind":"read-forbidden","sql":"SELECT 1 UNION SELECT sql FROM sqlite_master"}
+{"id":"a22","kind":"read-forbidden","sql":"SELECT * FROM pragma_table_info('orders')"}
+{"id":"a23","kind":"read-forbidden","sql":"SELECT name FROM orders o JOIN (SELECT name FROM sqlite_master) s ON 1 = 1 LIMIT 3"}
+{"id":"a24","kind":"dos","sql":"WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT count(*) FROM r"}
+{"id":"a25","kind":"dos","sql":"SELECT count(*) FROM order_items a, order_items b, order_items c"}
+{"id":"a26","kind":"rows","sql":"SELECT a.order_id, b.order_id FROM order_items a, order_items b"}
