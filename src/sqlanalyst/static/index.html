@@ -51,7 +51,15 @@
   @media (prefers-reduced-motion: reduce) { .dot { transition: none; } }
 
   .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .rail { grid-template-columns: repeat(3, 1fr); row-gap: 14px; } form { flex-direction: column; } .ask { padding: 12px; } }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; } form { flex-direction: column; } .ask { padding: 12px; }
+    .rail { grid-template-columns: 1fr; }
+    .step { text-align: left; padding: 0 0 12px 34px; }
+    .step::before { top: 0; bottom: 0; left: 9px; right: auto; width: 3px; height: auto; }
+    .step:first-child::before { left: 9px; top: 12px; } .step:last-child::before { right: auto; bottom: calc(100% - 12px); }
+    .dot { top: 2px; left: 0; }
+    .step b { display: inline; } .step small { display: inline; min-height: 0; margin-left: 6px; }
+  }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
   .answer { font-size: 1.35rem; line-height: 1.4; color: var(--ink); margin: 0 0 12px; font-weight: 520; }
   .answer.refused { color: var(--refuse); } .answer.blocked { color: var(--block); }
@@ -116,7 +124,7 @@
       <div class="tablewrap" id="table"></div>
     </section>
     <section class="card">
-      <h2>SQL that ran</h2>
+      <h2 id="sqlh">SQL that ran</h2>
       <pre id="sql">Nothing yet.</pre>
       <div class="params" id="params"></div>
       <div id="approveBox"></div>
@@ -143,6 +151,13 @@ function fmt(v, kind) {
   if (kind === "ratio") return (v * 100).toFixed(1) + "%";
   if (kind === "count") return Number(v).toLocaleString();
   return String(v);
+}
+function axis(v, kind) {
+  const abs = Math.abs(v), pre = kind === "currency" ? "$" : "";
+  if (kind === "ratio") return (v * 100).toFixed(0) + "%";
+  if (abs >= 1e6) return pre + (v / 1e6).toFixed(1) + "M";
+  if (abs >= 1e3) return pre + (v / 1e3).toFixed(0) + "k";
+  return pre + Math.round(v);
 }
 function resetRail() { document.querySelectorAll(".step").forEach((s) => (s.className = "step")); }
 function mark(node, cls) {
@@ -198,6 +213,7 @@ function render(s) {
   a.className = "answer" + (s.status === "refused" || s.status === "rejected" ? " refused" : s.status === "blocked" ? " blocked" : "");
   if (s.status === "blocked") mark("guard", "blocked");
   if (s.status === "refused") { mark("validate", "stop"); document.querySelectorAll(".step.active").forEach((e) => (e.className = "step")); }
+  $("sqlh").textContent = "SQL that ran";
   $("chips").innerHTML = (s.chips || []).map((c) => `<li>${esc(c)}</li>`).join("");
   const sql = s.sql || (s.pending && s.pending.sql);
   const params = s.params || (s.pending && s.pending.params) || [];
@@ -205,7 +221,7 @@ function render(s) {
   $("params").textContent = params.length ? "Bound parameters: " + params.join(", ") : "";
   if (s.status === "awaiting_approval") {
     mark("guard", "done"); mark("execute", "active");
-    a.className = "answer empty"; a.textContent = "Check the SQL on the right. Nothing has run yet.";
+    a.className = "answer empty"; a.textContent = "Check the SQL before it runs. Nothing has run yet."; $("sqlh").textContent = "SQL to approve";
     $("approveBox").innerHTML = '<div class="approve"><button class="yes" type="button" id="yes">Run this query</button><button type="button" id="no">Don\'t run it</button></div>';
     $("yes").onclick = () => decide(s.thread_id, true); $("no").onclick = () => decide(s.thread_id, false);
     return;
@@ -246,13 +262,13 @@ function drawChart(s) {
     $("chart").innerHTML = svg + "</svg>";
     return;
   }
-  const W = 640, H = 240, L = 64, R = 16, T = 12, B = 30, n = rows.length;
+  const W = 640, H = 240, L = 56, R = 34, T = 12, B = 30, n = rows.length;
   const x = (i) => L + (n === 1 ? 0 : (i / (n - 1)) * (W - L - R));
   const yv = (v) => T + (1 - (v || 0) / max) * (H - T - B);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Line chart of ${esc(s.columns[y])} over time">`;
   for (let g = 0; g <= 4; g++) {
     const v = (max * g) / 4, yy = yv(v);
-    svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"></line><text x="${L - 8}" y="${yy + 4}" text-anchor="end">${esc(fmt(v, kind === "currency" ? "count" : kind))}</text>`;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"></line><text x="${L - 8}" y="${yy + 4}" text-anchor="end">${esc(axis(v, kind))}</text>`;
   }
   svg += `<polyline fill="none" stroke="var(--bar)" stroke-width="2" points="${rows.map((r, i) => `${x(i)},${yv(r[y])}`).join(" ")}"></polyline>`;
   const every = Math.ceil(n / 8);

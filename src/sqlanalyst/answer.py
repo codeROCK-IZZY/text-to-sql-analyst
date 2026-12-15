@@ -69,6 +69,14 @@ def narrate(
         r = rows[0]
         word = "highest" if plan.order == "desc" else "lowest"
         return f"{name(r)} had the {word} {first.label.lower()}: {fmt(r[m0], kinds[m0])}.", {"type": "bar", "y": m0}
+    if plan.order and plan.limit:
+        word = "Top" if plan.order == "desc" else "Bottom"
+        a, b = rows[0], rows[-1]
+        return (
+            f"{word} {len(rows)} by {first.label.lower()}: {name(a)} ({fmt(a[m0], kinds[m0])}) "
+            f"through {name(b)} ({fmt(b[m0], kinds[m0])}).",
+            {"type": "bar", "y": m0},
+        )
     ranked = sorted(rows, key=lambda r: r[m0] or 0, reverse=True)
     sentence = f"Highest {first.label.lower()}: {name(ranked[0])} ({fmt(ranked[0][m0], kinds[m0])})"
     if len(ranked) > 1:
